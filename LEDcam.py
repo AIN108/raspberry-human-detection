@@ -26,8 +26,10 @@ grid_x, grid_y = np.mgrid[0:7:32j, 0:7:32j]
 height = 720
 width = 720
 
+# 색상 인덱스 0~COLORDEPTH-1을 JET의 0~255에 고르게 대응시킨다.
+# (np.arange(COLORDEPTH)를 그대로 uint8로 바꾸면 255 다음이 0으로 돌아가 색이 4번 반복된다)
 colormap = cv2.applyColorMap(
-    np.arange(0, COLORDEPTH).reshape(1, -1).astype("uint8"),
+    np.linspace(0, 255, COLORDEPTH).round().astype("uint8").reshape(1, -1),
     cv2.COLORMAP_JET,
 )
 
