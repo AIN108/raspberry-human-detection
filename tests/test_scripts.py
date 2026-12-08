@@ -72,3 +72,18 @@ def test_four_ors_input_pins(gpio, run_script, monkeypatch, active, expected):
     assert gpio["outputs"][0] == (OUTPUT_FOUR, expected)
     assert gpio["outputs"][-1] == (OUTPUT_FOUR, 0)  # 종료 시 LOW
     assert gpio["cleanup"] == [[21, 26, 20, 16, 19, 13, 12, 6, 5, OUTPUT_FOUR]]
+
+
+def test_heatmap_colour_follows_temperature_without_wrapping(ledcam, monkeypatch):
+    # 컬러맵이 255에서 0으로 넘어가 반복되면(수정 전 4회) 25°C 근처가 다시 가장 차가운 색이 된다.
+    # 24→28°C로 올라갈 때 색상(hue, 파랑 120 → 빨강 0)이 다시 커지지 않아야 한다.
+    frames = []
+    monkeypatch.setattr(cv2, "imshow", lambda name, image: frames.append(image.copy()))
+    temperatures = [24.0 + 0.25 * i for i in range(17)]
+    hues = []
+    for temperature in temperatures:
+        ledcam([temperature] * 64)
+        centre = frames[-1][360:361, 360:361]
+        hues.append(int(cv2.cvtColor(centre, cv2.COLOR_BGR2HSV)[0, 0, 0]))
+    assert all(b <= a for a, b in zip(hues, hues[1:])), list(zip(temperatures, hues))
+    assert hues[0] > 100 and hues[-1] < 10  # 최저 온도는 파랑, 최고 온도는 빨강
